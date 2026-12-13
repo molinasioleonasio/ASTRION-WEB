@@ -1,10 +1,11 @@
 // ASTRION service worker: cachea la app shell para uso sin conexión.
 // Las consultas a NASA (otro origen) nunca se interceptan ni se guardan.
-const CACHE = 'astrion-shell-v15.2.1';
+const CACHE = 'astrion-shell-v15.3.0';
 const BASE_PATH = '/ASTRION-WEB/';
 const SHELL = [
   BASE_PATH,
   `${BASE_PATH}index.html`,
+  `${BASE_PATH}privacy.html`,
   `${BASE_PATH}manifest.webmanifest`,
   `${BASE_PATH}icons/icon-192.png`,
   `${BASE_PATH}icons/icon-512.png`,
@@ -38,8 +39,8 @@ self.addEventListener('fetch', event => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(`${BASE_PATH}index.html`, copy)); return res; })
-        .catch(() => caches.match(`${BASE_PATH}index.html`).then(r => r || caches.match(BASE_PATH)))
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req).then(r => r || caches.match(`${BASE_PATH}index.html`) || caches.match(BASE_PATH)))
     );
     return;
   }
