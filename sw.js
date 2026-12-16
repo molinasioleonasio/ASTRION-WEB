@@ -1,6 +1,6 @@
 // ASTRION service worker: cachea la app shell para uso sin conexión.
 // Las consultas a NASA (otro origen) nunca se interceptan ni se guardan.
-const CACHE = 'astrion-shell-v15.3.0';
+const CACHE = 'astrion-shell-v15.5.0';
 const BASE_PATH = '/ASTRION-WEB/';
 const SHELL = [
   BASE_PATH,
@@ -12,12 +12,20 @@ const SHELL = [
   `${BASE_PATH}icons/icon-maskable-512.png`
 ];
 
+const CORE_SHELL = [
+  `${BASE_PATH}index.html`,
+  `${BASE_PATH}manifest.webmanifest`
+];
+const OPTIONAL_SHELL = SHELL.filter(url => !CORE_SHELL.includes(url));
+
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE)
-      // addAll falla si falta un archivo; se cachean uno a uno para tolerar iconos ausentes.
-      .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(() => null))))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(async cache => {
+      // The app entry point and manifest are required for a valid install.
+      await cache.addAll(CORE_SHELL);
+      // Policy page and icons are useful but must not make the app shell unusable if unavailable.
+      await Promise.all(OPTIONAL_SHELL.map(url => cache.add(url).catch(() => null)));
+    }).then(() => self.skipWaiting())
   );
 });
 
